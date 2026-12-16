@@ -1,3 +1,4 @@
+import {diningPortico,techUpper} from './north-and-dining.js';
 import {courtyardEdge,gymOuterRoof,courtGround} from './court-geometry.js';
 import {levelsFor} from './layer-profiles.js';
 import {buildFacadeEdge} from './layer-mesh.js';
@@ -309,7 +310,11 @@ function extrude(o){
   const nearDorm=dorm&&o.c[0]>=137&&o.c[0]<455,atGround=nearDorm&&isBroad;
   if(layered){
    if(courtyardEdge({o,j,len,face,quad,P,pole,clockwise}))continue;
-   buildFacadeEdge({o,d:layered,side:j,len,P,face,quad,pole,fine});
+   const editTech=o.id==='220970864'&&j===3;
+   const spec=editTech?{...layered,levels:layered.levels.filter(x=>x.n<9)}:layered;
+   buildFacadeEdge({o,d:spec,side:j,len,P,face,quad,pole,fine});
+   if(editTech)techUpper({d:layered,len,face,quad,P});
+   diningPortico({o,side:j,len,face,quad,P,clockwise});
    if(name==='大礼堂'&&j===0){
     const hall=name==='大礼堂',uw=(hall?8.27:6.28)/len,center=hall?.80:.27;
     let u=center-uw/2,v=center+uw/2;if(clockwise)[u,v]=[v,u];

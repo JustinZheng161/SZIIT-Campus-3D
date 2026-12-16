@@ -1,3 +1,4 @@
+import {diningSigns,diningAtlas} from './north-and-dining.js';
 import {levelsFor,ref as layerSources} from './layer-profiles.js';
 import {exteriorProfile} from './facades.js';
 import * as T from './three.module.min.js';
@@ -89,10 +90,11 @@ function openBuilding(b){
  $('btag').textContent=b.osmName||'未确认建筑';
  const layer=levelsFor(b), controls=$('layerControls');
  controls.hidden=!layer; $('layerMore').open=false;
+ $('facadeFront').textContent=diningSigns[b.id]?'看门头':b.id==='220970864'?'看北立面':'主立面';
  $('facadeFront').setAttribute('aria-pressed','false');$('facadeSide').setAttribute('aria-pressed','false');
  if(layer){
   $('layerCount').textContent=layer.no;
-  $('layerDetail').textContent=layer.detail+' '+layer.hint;
+  $('layerDetail').textContent=layer.detail+' '+layer.hint+(diningSigns[b.id]?' '+diningSigns[b.id].map:b.id==='220970864'?' 北侧上段竖向凹廊、整片蓝玻璃与暖浅灰分块已按公开实景重作。':'');
   $('layerSource').href=layerSources[layer.links[0]];
   $('layerList').replaceChildren(...layer.levels.map((l,i)=>{
    const a=document.createElement('li');a.textContent='层带 '+(i+1)+' · '+l.label;return a
@@ -104,7 +106,18 @@ function openBuilding(b){
 }
 function closeFacade(side=false){
  const b=selectedBuilding,profile=b&&levelsFor(b);if(!profile)return;
- const a=profile.camera[side?'side':'angle'],sin=Math.sin(a),cos=Math.cos(a);
+ const entry=!side&&diningSigns[b.id];
+ if(entry){
+  const p=b.poly[entry.side],q=b.poly[(entry.side+1)%b.poly.length];
+  const dx=q[0]-p[0],dz=q[1]-p[1],n=Math.hypot(dx,dz);
+  const clockwise=b.poly.reduce((s,p,i)=>{const q=b.poly[(i+1)%b.poly.length];return s+p[0]*q[1]-q[0]*p[1]},0)>0;
+  const a=Math.atan2((clockwise?dz:-dz)/n,(clockwise?-dx:dx)/n);
+  stopMotion();plan=false;$('plan').setAttribute('aria-pressed','false');
+  fly({...pos,x:p[0]+dx*entry.u,z:p[1]+dz*entry.u,y:3.75,b:.086,d:width<600?26:18,a:a+.17},840);
+  $('facadeFront').setAttribute('aria-pressed','true');$('facadeSide').setAttribute('aria-pressed','false');
+  return;
+ }
+ const a=!side&&b.id==='220970864'?-2.80:profile.camera[side?'side':'angle'],sin=Math.sin(a),cos=Math.cos(a);
  const w=Math.max(...b.poly.map(p=>Math.abs((p[0]-b.c[0])*cos-(p[1]-b.c[1])*sin)));
  const dep=Math.max(...b.poly.map(p=>(p[0]-b.c[0])*sin+(p[1]-b.c[1])*cos));
  const d=dep+Math.max(19,w*(width<600?1.45:1.01),b.h*(width<600?1.17:.93));
@@ -318,7 +331,7 @@ function draw(now){
  frame=requestAnimationFrame(draw)
 }
 async function boot(){
- const gates=gateSigns(),exteriors=exteriorSigns(),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ const gates=gateSigns(),exteriors=exteriorSigns(),dining=diningAtlas(),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');lowPower=!!(ext&&/swiftshader|llvmpipe|software|virgl/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))));}
  const model=createModel({fine:!!gl&&!lowPower});
  const baked=lightmaps(model,gl?2048:1024);
@@ -326,12 +339,12 @@ async function boot(){
    const dbg=gl.getExtension('WEBGL_debug_renderer_info');
    lowPower=!!(dbg&&/swiftshader|llvmpipe|software|virgl/i.test(String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))));
    if(lowPower)quality=.81;
-   runner=makeGPU(canvas,gl,model,baked,gates,exteriors,lowPower);resize(true);cameraUpdate();runner.render(cam,0,0,0)
+   runner=makeGPU(canvas,gl,model,baked,gates,exteriors,dining,lowPower);resize(true);cameraUpdate();runner.render(cam,0,0,0)
   }catch(e){console.warn('GPU scene unavailable',e);runner=null}}
  if(!runner){
   const {makeCPU}=await import('./software.js');soft=true;
   const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;
-  runner=makeCPU(canvas,gl?createModel({fine:false}):model,baked,gates,exteriors);resize(true);cameraUpdate();runner.render(cam,0,0,0)
+  runner=makeCPU(canvas,gl?createModel({fine:false}):model,baked,gates,exteriors,dining);resize(true);cameraUpdate();runner.render(cam,0,0,0)
  }
  mini=createMini($('miniSVG'),i=>{go(i);if(matchMedia('(max-width:710px)').matches){setMini(false);stops[i].focus()}},views,openBuilding); indexUI=initIndex(openBuilding);
  setMini(matchMedia('(min-width:1150px) and (min-height:700px)').matches);

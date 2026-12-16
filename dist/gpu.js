@@ -40,7 +40,7 @@ vec3 skyColor(vec3 dir){
 }
 `;
 const fragment=common+`
-uniform sampler2D lightMap2, reflected, signs, exteriorSignMap;
+uniform sampler2D lightMap2, reflected, signs, exteriorSignMap, diningSignMap;
 uniform float mapSide;
 varying vec3 wp,nrm,col;
 varying vec2 uv0;
@@ -149,6 +149,11 @@ void main(){
   if(lettering.a<.32)discard;
   color=lettering.rgb;
  }
+ if(m==28||m==29||m==30){
+  vec4 words=texture2D(diningSignMap,vec2(st.x,(float(30-m)+st.y)/3.));
+  if(words.a<.30)discard;
+  color=words.rgb;
+ }
  if(m==0&&N.y>.8)color*=.977+.034*noise(wp.xz*.73);
  vec3 sunDir=normalize(vec3(-.79,1.,.49));
  float d=max(0.,dot(N,sunDir));
@@ -167,7 +172,7 @@ void main(){
   base=mix(base,glassSky,glazing*(.47+.1*refl.y)*(1.-night*.81));
  }
  if(m==5)lit=1.;
- if(m==15||m==16||m==21||m==22||m==24||m==25||m==26)base+=night*color*.485;
+ if(m==15||m==16||m==21||m==22||m==24||m==25||m==26||m==28||m==29||m==30)base+=night*color*.485;
  base+=glow*lit*(night*.885+amber*.31);
  if(m==4||m==19){
    vec2 rp=wp.xz;
@@ -199,7 +204,7 @@ void main(){
  vec3 c=skyColor(ray);
  gl_FragColor=vec4(c,1.);
 }`;
-export function makeGPU(canvas,gl,model,baked,gates,exteriorSigns,lowPower=false){
+export function makeGPU(canvas,gl,model,baked,gates,exteriorSigns,diningSigns,lowPower=false){
  const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
  renderer.autoClear=false;
  renderer.debug.onShaderError=(gl,program,v,f)=>{throw Error([gl.getShaderInfoLog(v),gl.getShaderInfoLog(f),gl.getProgramInfoLog(program)].join(' '))};
@@ -207,8 +212,9 @@ export function makeGPU(canvas,gl,model,baked,gates,exteriorSigns,lowPower=false
  map.needsUpdate=true;map.magFilter=map.minFilter=T.LinearFilter;
  const signs=new T.CanvasTexture(gates);signs.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  const archiveSigns=new T.CanvasTexture(exteriorSigns);
+ const cafSigns=new T.CanvasTexture(diningSigns);
  const target=new T.WebGLRenderTarget(700,460,{depthBuffer:true,stencilBuffer:false,magFilter:T.LinearFilter,minFilter:T.LinearFilter});
- const vars={vp:{value:new T.Vector2(1,1)},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},night:{value:0},time:{value:0},amber:{value:0},mirrored:{value:0},lightMap2:{value:map},mapSide:{value:baked.size},reflected:{value:null},signs:{value:signs},exteriorSignMap:{value:archiveSigns}};
+ const vars={vp:{value:new T.Vector2(1,1)},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},night:{value:0},time:{value:0},amber:{value:0},mirrored:{value:0},lightMap2:{value:map},mapSide:{value:baked.size},reflected:{value:null},signs:{value:signs},exteriorSignMap:{value:archiveSigns},diningSignMap:{value:cafSigns}};
  const world=new T.Scene(),sky=new T.Scene(),geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(model.positions,3));
  geometry.setAttribute('normal',new T.BufferAttribute(model.normals,3,true));

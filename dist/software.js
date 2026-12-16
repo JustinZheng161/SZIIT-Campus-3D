@@ -1,8 +1,9 @@
 // WebGL-free path: reuse every indexed triangle, a perspective depth buffer and baked lightmaps.
 import {Matrix4} from './three.module.min.js';
-export function makeCPU(canvas,model,baked,signs,exteriorSigns){
+export function makeCPU(canvas,model,baked,signs,exteriorSigns,diningSigns){
  const ctx=canvas.getContext('2d',{alpha:false}),sign=signs.getContext('2d').getImageData(0,0,2048,512).data;
  const letters=exteriorSigns.getContext('2d').getImageData(0,0,1024,512).data;
+ const caf=diningSigns.getContext('2d').getImageData(0,0,1024,768).data;
  const {positions:P,uvs:T,normals:N,indices:I,colors:C}=model;
  const {size:S,data:A}=baked, total=P.length/3;
  const tr=new Float32Array(3*total), pmat=new Matrix4(), floor=Math.floor, min=Math.min,max=Math.max,abs=Math.abs;
@@ -45,9 +46,12 @@ export function makeCPU(canvas,model,baked,signs,exteriorSigns){
      if(q<depth[o])continue;
      const d=1/q,wx=(t*P[i]+u*P[k]+v*P[l])*d,wy=(t*P[i+1]+u*P[k+1]+v*P[l+1])*d,wz=(t*P[i+2]+u*P[k+2]+v*P[l+2])*d;
      let r=br,g=bg,bl=bb,lit=m===5?1:0;
-     if(windowed||m===15||m===16||m===21||m===22||m===24||m===25||m===26){
+     if(windowed||m===15||m===16||m===21||m===22||m===24||m===25||m===26||m===28||m===29||m===30){
       let s=(T[a*2]*t+T[b*2]*u+T[c*2]*v)*d,yt=(T[2*a+1]*t+T[2*b+1]*u+T[2*c+1]*v)*d;
-      if(m===21||m===22||m===24||m===25||m===26){
+      if(m===28||m===29||m===30){
+       const pt=4*(min(1023,max(0,floor(s*1024)))+1024*(min(255,max(0,floor((1-yt)*255)))+(m-28)*256));
+       if(caf[pt+3]<80)continue;r=caf[pt];g=caf[pt+1];bl=caf[pt+2];
+      }else if(m===21||m===22||m===24||m===25||m===26){
        const sx=m===24?s*.375:m===25?.375+s*.375:m===26?.75+s*.25:s;
        const point=4*(min(1023,max(0,floor(sx*1024)))+1024*(min(255,max(0,floor((1-yt)*255)))+(m===21?0:256)));
        if(letters[point+3]<80)continue;
