@@ -71,6 +71,12 @@ export function exteriorSigns(){
  // Typeface and tracking are approximations of lettering visible on school photos.
  text('大 礼 堂',512,82,'bold 116px '+cn,'#e7d4ad','#82694c',8);
  text('Auditorium',512,196,'bold 64px Arial','#e7d4ad','#82694c',6);
- text('学思楼 3',512,389,'bold 132px '+cn,'#6e624b','#a79878',7);
+ for(const [i,n] of [2,3].entries()){
+  const x=i*384;
+  text('学思楼 '+n,x+192,348,'bold 70px '+cn,'#34464C','#859797',4);
+  text('Xuesi Building '+n,x+192,435,'bold 27px Arial','#33454F','#859797',2);
+ }
+ for(const [i,n] of ['图','书','馆'].entries())
+  text(n,896,299+i*75,'bold 57px '+cn,'#BFAB86','#867650',5);
  return el;
 }

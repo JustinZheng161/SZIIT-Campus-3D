@@ -159,7 +159,7 @@ function fly(to,period=1540){
 }
 function detailButton(v=views[st]){
  const b=$('streetDetail');b.hidden=venueActive||!closeViews[v.id];
- b.setAttribute('aria-pressed',streetClose); b.lastElementChild.textContent=streetClose?'返回原视角':'走近看细节'
+ b.setAttribute('aria-pressed',streetClose); b.lastElementChild.textContent=streetClose?'返回原视角':v.id==='college'?'看学思广场':'走近看细节'
 }
 function chooseDetail(){
  const v=views[st],n=closeViews[v.id];if(!n||venueActive)return;
@@ -188,6 +188,8 @@ function stopMotion(clear=true){
 }
 function cameraUpdate(){
  const {x,y,z,a,b,d}=pos,t=d*Math.cos(b);
+ const normal=clamp(41*Math.max(1,Math.sqrt(1.24/(width/height))),39,69.5);
+ cam.fov=streetClose&&views[st].id==='college'?Math.max(normal,width/height<1?64.3:53):normal;
  cam.near=clamp(d*.033,.36,44);cam.updateProjectionMatrix();
  cam.position.set(x+t*Math.sin(a),y+d*Math.sin(b),z+t*Math.cos(a));cam.lookAt(x,y,z);cam.updateMatrixWorld(true);if(mini&&miniShown)mini.update(cam,pos,selectedBuilding?null:views[st]);positionBuildingTag()
 }

@@ -45,10 +45,11 @@ export function makeCPU(canvas,model,baked,signs,exteriorSigns){
      if(q<depth[o])continue;
      const d=1/q,wx=(t*P[i]+u*P[k]+v*P[l])*d,wy=(t*P[i+1]+u*P[k+1]+v*P[l+1])*d,wz=(t*P[i+2]+u*P[k+2]+v*P[l+2])*d;
      let r=br,g=bg,bl=bb,lit=m===5?1:0;
-     if(windowed||m===15||m===16||m===21||m===22){
+     if(windowed||m===15||m===16||m===21||m===22||m===24||m===25||m===26){
       let s=(T[a*2]*t+T[b*2]*u+T[c*2]*v)*d,yt=(T[2*a+1]*t+T[2*b+1]*u+T[2*c+1]*v)*d;
-      if(m===21||m===22){
-       const point=4*(min(1023,max(0,floor(s*1024)))+1024*(min(255,max(0,floor((1-yt)*255)))+(m===21?0:256)));
+      if(m===21||m===22||m===24||m===25||m===26){
+       const sx=m===24?s*.375:m===25?.375+s*.375:m===26?.75+s*.25:s;
+       const point=4*(min(1023,max(0,floor(sx*1024)))+1024*(min(255,max(0,floor((1-yt)*255)))+(m===21?0:256)));
        if(letters[point+3]<80)continue;
        r=letters[point];g=letters[point+1];bl=letters[point+2];
       }else if(m===15||m===16){

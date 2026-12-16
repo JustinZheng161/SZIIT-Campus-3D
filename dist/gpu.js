@@ -125,6 +125,12 @@ void main(){
   if(m==10)color*=.968+noise(wp.xz*.87)*.12;
  }
  if(m==8)color*=.935+.071*noise(wp.xz*.68)+.027*noise(wp.xz*7.);
+ if(m==27){
+  vec2 t=wp.xz*mat2(.86,-.51,.51,.86)/vec2(.72,.60);
+  float line=max(mask(t.x,.478),mask(t.y,.475));
+  float stain=hash(floor(t));
+  color*=mix(.88+stain*.22+.055*noise(wp.xz*8.2),1.29,line*.72);
+ }
  if(m==20){
    vec2 p=wp.xz;
    vec2 cells=vec2(p.x/.92,p.y/.59);
@@ -137,8 +143,9 @@ void main(){
   vec2 t=st/vec2(m==15?18.2:18.9,m==15?2.16:2.14);
   color=texture2D(signs,vec2(t.x,(m==15?.5:.0)+.5*t.y)).rgb;
  }
- if(m==21||m==22){
-  vec4 lettering=texture2D(exteriorSignMap,vec2(st.x,(m==21?.5:.0)+.5*st.y));
+ if(m==21||m==22||m==24||m==25||m==26){
+  float sx=m==24?st.x*.375:m==25?.375+st.x*.375:m==26?.75+st.x*.25:st.x;
+  vec4 lettering=texture2D(exteriorSignMap,vec2(sx,(m==21?.5:.0)+.5*st.y));
   if(lettering.a<.32)discard;
   color=lettering.rgb;
  }
@@ -160,7 +167,7 @@ void main(){
   base=mix(base,glassSky,glazing*(.47+.1*refl.y)*(1.-night*.81));
  }
  if(m==5)lit=1.;
- if(m==15||m==16||m==21||m==22)base+=night*color*.485;
+ if(m==15||m==16||m==21||m==22||m==24||m==25||m==26)base+=night*color*.485;
  base+=glow*lit*(night*.885+amber*.31);
  if(m==4||m==19){
    vec2 rp=wp.xz;

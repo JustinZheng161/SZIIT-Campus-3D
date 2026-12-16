@@ -1,3 +1,4 @@
+import {courtyardEdge,gymOuterRoof,courtGround} from './court-geometry.js';
 import {levelsFor} from './layer-profiles.js';
 import {buildFacadeEdge} from './layer-mesh.js';
 import {facadeDetail} from './facades.js';
@@ -293,7 +294,8 @@ function extrude(o){
  const cap=gym?0xC7CAC4:swim?0x877F73:teach?o.sector==='学思楼'?0xAAB2AA:0x8BA657:dorm?0xADB9B2:0xB9C0B4;
  const clockwise=p.reduce((s,a,i)=>{const b=p[(i+1)%n];return s+a[0]*b[1]-b[0]*a[1]},0)>0;
  if(gym){
-  const c=o.c;for(let i=0;i<n;i++)tri(levelData[i],[c[0],h+7.9,c[1]],levelData[(i+1)%n],i%3===0?0xD5D7D0:cap)
+  const roofTri=(a,b,c,color,m)=>{const us=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2]);if(us<0)[b,c]=[c,b];tri(a,b,c,color,m)};
+  gymOuterRoof(p,h,roofTri,beam);
  }else polygon(p,cap,h,teach&&o.sector==='知行楼'?3:20);
  for(let j=0;j<n;j++){
   const k=(j+1)%n,a=p[j],b=p[k],vx=b[0]-a[0],vz=b[1]-a[1],len=hypot(vx,vz);
@@ -306,8 +308,9 @@ function extrude(o){
   const isBroad=len>(dorm?12:tower?22:8),zwin=tower&&(name==='科技楼'?7:6);
   const nearDorm=dorm&&o.c[0]>=137&&o.c[0]<455,atGround=nearDorm&&isBroad;
   if(layered){
+   if(courtyardEdge({o,j,len,face,quad,P,pole,clockwise}))continue;
    buildFacadeEdge({o,d:layered,side:j,len,P,face,quad,pole,fine});
-   if((name==='大礼堂'&&j===0)||(name==='学思楼3'&&j===2)){
+   if(name==='大礼堂'&&j===0){
     const hall=name==='大礼堂',uw=(hall?8.27:6.28)/len,center=hall?.80:.27;
     let u=center-uw/2,v=center+uw/2;if(clockwise)[u,v]=[v,u];
     const y=h-(hall?6.22:2.44),H=hall?2.2:1.54,D=.455;
@@ -563,6 +566,7 @@ for(let i=0,n=0;i<5600&&n<530;i++){
  if(putTree({id:'F'+(n+1),x,z,h:w*rng(1.6,2.23),w,kind:i%5===0?'upright':i%6===0?'sparse':'round',type:'infill'}))n++;
 }
 
+const courtAudit=courtGround({tri,beam,sites:treeSites});
 const fence=perimeterFence({perimeter,keepout,sites:treeSites,beam,box});
 for(const r of proxroads.filter(r=>r.kind==='major'||r.kind==='car')){
  const w=r.w,p=r.center;let gap=0;
@@ -602,5 +606,5 @@ for(let j=0;j<20;j++){
  }
 }
 if(nv>n||ni>n*2)throw Error('Model geometry capacity exceeded: '+nv+' vertices / '+ni+' indices');
-return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys},fenceAudit:fence,buildingAudit}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
+return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys},fenceAudit:fence,buildingAudit,courtAudit}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
 }
