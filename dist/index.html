@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <title>深信漫游 · 深圳信息职业技术大学</title>
+ <meta name="theme-color" content="#145950">
+ <meta name="description" content="深圳信息职业技术大学校园的互动三维艺术模型。穿过湖面和教学区，体验从白昼到入夜的光影变化。">
+ <link rel="icon" type="image/svg+xml" href="./mark.svg">
+ <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main id="app">
+ <div id="scene">
+   <canvas tabindex="0" id="view" aria-label="校园三维模型。拖动旋转，滚轮缩放，方向键调整视角，Home 键返回全景。"></canvas>
+   <canvas tabindex="0" id="gymView" aria-label="体育馆室内三维模型。拖动查看，滚轮缩放，方向键调整视角，Home 键返回全场。" hidden></canvas>
+   <button id="btag" type="button" class="pin" hidden></button>
+   <div id="pins" aria-label="地标标注"></div>
+ </div>
+ <div class="shade" aria-hidden="true"></div>
+ <header class="top">
+   <div class="identity glass">
+    <img src="./mark.svg" width="42" height="42" alt="">
+    <div><h1>深信漫游</h1><p>深圳信息职业技术大学</p></div>
+   </div>
+   <div class="worlds glass" aria-label="场景" role="group">
+    <button id="outdoor" type="button" aria-pressed="true"><i data-icon="aerial"></i>外部校园</button>
+    <button id="indoor" type="button" aria-pressed="false"><i data-icon="track"></i>体育馆室内</button>
+   </div>
+   <div class="actions">
+    <div class="modes glass" aria-label="光照模式" role="group">
+     <button data-mode="0" aria-label="白昼" aria-pressed="true"><i data-icon="sun"></i><span>白昼</span></button>
+     <button data-mode="1" aria-label="黄昏" aria-pressed="false"><i data-icon="sunset"></i><span>黄昏</span></button>
+     <button data-mode="2" aria-label="夜景" aria-pressed="false"><i data-icon="moon"></i><span>夜景</span></button>
+    </div>
+    <button class="round glass" id="info" aria-label="模型说明与操作帮助" title="模型与操作"><i data-icon="help"></i></button>
+   </div>
+ </header>
+ <aside id="miniPanel" class="minipanel glass" aria-label="校园导览图" hidden>
+   <div class="minihead"><strong>校园导览</strong><button id="hideMini" type="button" aria-label="收起校园导览图"><i data-icon="close"></i></button></div>
+   <div class="miniframe"><svg id="miniSVG" xmlns="http://www.w3.org/2000/svg"></svg><div id="miniHits" role="group" aria-label="小地图地标，选择后切换三维视角"></div></div>
+   <div class="minikeys"><span><b></b>建筑</span><span><b></b>水系</span><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer" target="_blank">© OpenStreetMap contributors</a></div>
+ </aside>
+ <div id="tools" class="tools glass" role="group" aria-label="视图工具">
+   <button id="toggleMini" title="校区导览图" aria-label="校区导览图" aria-controls="miniPanel" aria-expanded="false"><i data-icon="book"></i></button>
+   <button id="inspect" title="楼栋查询" aria-label="楼栋查询" aria-controls="buildings" aria-expanded="false"><i data-icon="tower"></i></button>
+   <button id="togglePins" title="显示地标" aria-label="显示地标" aria-pressed="false"><i data-icon="pin"></i></button>
+   <button id="plan" title="垂直俯瞰" aria-label="垂直俯瞰" aria-pressed="false"><i data-icon="plan"></i></button>
+   <button id="camera" title="保存当前画面" aria-label="保存当前画面"><i data-icon="camera"></i></button>
+   <span></span>
+   <button id="plus" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+   <button id="minus" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+   <button id="reset" title="重置视角" aria-label="重置视角"><i data-icon="homeView"></i></button>
+ </div>
+ <aside id="buildings" class="buildings glass" aria-label="楼栋查询" hidden>
+  <div class="minihead"><strong>楼栋查询</strong><button id="hideBuildings" type="button" aria-label="关闭楼栋查询"><i data-icon="close"></i></button></div>
+  <p class="inspect-hint">点击地图轮廓、三维建筑或名单。无证据的楼号不补猜。</p>
+  <div class="building-search"><select id="buildingFilter" aria-label="建筑分组"><option value="">全部</option><option>知行楼</option><option>学思楼</option><option>乐群楼</option><option>公共建筑</option></select><input id="buildingSearch" type="search" placeholder="搜索楼栋" aria-label="搜索楼栋"></div>
+  <div id="buildingList" class="building-list" aria-label="可选择的楼栋"></div>
+  <div id="buildingCard" class="building-card" aria-live="polite" hidden><strong id="buildingName"></strong><span id="buildingConfidence"></span><a id="buildingSource" target="_blank" rel="noopener noreferrer">查看公开地图对象</a></div>
+ </aside>
+ <section id="caption" aria-live="polite">
+  <h2 id="place"></h2>
+  <p id="about"></p>
+ </section>
+ <div class="foot">
+  <div class="dock glass">
+   <nav id="stops" aria-label="校园视角"></nav>
+   <nav id="gymStops" aria-label="体育馆视角" hidden></nav>
+   <span class="divider"></span>
+   <button id="play" aria-pressed="false"><i data-icon="play"></i><span>自动漫游</span></button>
+  </div>
+ </div>
+ <p id="gymNote" hidden>体育馆 · 依据公开照片重建 · 非测绘</p>
+ <div id="hint" role="status"><i data-icon="drag"></i><span>拖动旋转 · 滚轮缩放 · 右键平移</span></div>
+ <div id="load"><img src="./mark.svg" alt=""><p>正在构建校园</p><div class="progress"></div></div>
+ <dialog id="help" aria-labelledby="how">
+  <div class="head"><img src="./mark.svg" alt=""><h2 id="how">关于深信漫游</h2><button id="close" type="button" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <p>以深圳信息职业技术大学龙岗校区为原型，在同一坐标中使用 OpenStreetMap 的建筑足迹、校园边界、人工湖和公开道路；对照校方导览、招采公告和公开照片核对名称及外观。3D 高度、路宽和材质为示意；未标的独立子栋号、楼内 A/B 分区均不猜测。湖、岸线和步行铺装仅重建参考图中可辨部分；未将人工景观水面当作经核实的自然小河或水文网络。体育馆只建公开照片可见的羽毛球场、看台及屋架，不包含内部平面图。</p>
+  <h3>这张 3D 地图怎么做的？</h3>
+  <p>先用公开地图确定建筑、路和湖的位置，再写代码生成可转动的建筑、铺面、树干、枝条和叶簇。用校方公开照片校对局部外观。树种没有证据就不标名；街树只在两侧布置，一棵一棵检查树干和树坑是否越上人行道、马路、桥面或水面。</p>
+  <h3>照片重建区</h3>
+  <p>北门校牌、致远楼湖岸、宿舍球场树列作了局部逐株对照：尽量还原可见树冠、分叉和相对高度；遮挡树和道路另一侧没有当作已核准定位。凤凰大道与北门不是同一轴线，凤凰大道没有准确到逐株坐标。</p>
+  <h3>如何探索</h3>
+  <p>拖动旋转，滚轮或双指缩放。右键拖动或双指平移。按方向键调整视角，按 Home 返回全景。选择底部地标直接飞往目的地，或开启自动漫游；拖动画面可随时停止。</p>
+  <p>可在导览小地图中选择地标并切换到对应三维视角。地标按钮切换画面上的标注。相机按钮保存不含界面的当前画面。</p>
+  <h3>地图与取景参考</h3>
+  <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · ODbL。采集日期 2026-12-16，限龙岗校区及相邻三条道路。<a href="./osm-campus.json" download>单独下载开源地理数据</a>。</p>
+  <div class="refs"><a href="https://english.suit-sz.edu.cn/Campus_Life/Campus_Map.htm" target="_blank" rel="noopener noreferrer">校园导览图 · 校方</a>
+   <a href="https://www.suit-sz.edu.cn/xxgk/xxfg.htm" target="_blank" rel="noopener noreferrer">学校风光 · 校方图集</a>
+   <a href="https://www.3dnest.cn/qverse/work/8Y0hC8idu5v" target="_blank" rel="noopener noreferrer">学校招生网链接的实景全景</a>
+   <a href="https://sg.suit-sz.edu.cn/info/1072/1101.htm" target="_blank" rel="noopener noreferrer">校园风光 · 管理学院</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/17735.htm" target="_blank" rel="noopener noreferrer">北门校牌 · 校方照片</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13379.htm" target="_blank" rel="noopener noreferrer">折桥与湖岸 · 校方照片</a>
+   <a href="https://app.gaokaozhitongche.com/news/h/rOA8MQRz" target="_blank" rel="noopener noreferrer">北门与凤凰大道改造 · 校方稿件转载</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13350.htm" target="_blank" rel="noopener noreferrer">知行楼 · 校方照片</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13349.htm" target="_blank" rel="noopener noreferrer">学思楼与科技楼 · 校方照片</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13388.htm" target="_blank" rel="noopener noreferrer">游泳馆 · 校方照片</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13347.htm" target="_blank" rel="noopener noreferrer">学生公寓 · 校方照片</a>
+   <a href="https://www.suit-sz.edu.cn/info/1007/13346.htm" target="_blank" rel="noopener noreferrer">体育馆室内 · 校方照片</a>
+   <a href="https://app.xinhuanet.com/news/article.html?articleId=121c79fa7f50b2eb001ffd19a4f8ec17" target="_blank" rel="noopener noreferrer">校园航拍 · 新华网</a></div>
+  <small id="renderInfo"></small>
+ </dialog>
+</main>
+<script type="module" src="./app.js"></script>
+</body></html>
