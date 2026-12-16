@@ -113,6 +113,12 @@ void main(){
   color=mix(color,wall,wallmask);
   if(m==2)color*=.85+.15*fract(gr.y);
  }
+ if(m==23){
+  float u=hash(floor(wp.xz*.48)+vec2(floor(wp.y*.31),.75));
+  color*=.89+u*.18;
+  glazing=.70;
+  lit=smoothstep(.86,.98,u)*.61;
+ }
  if(m==3||m==9||m==10){
   float g=.935+.095*noise(wp.xz*.34)+.055*noise(wp.xz*1.3);
   color*=g;

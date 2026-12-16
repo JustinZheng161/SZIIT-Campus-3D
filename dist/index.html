@@ -57,7 +57,17 @@
   <p class="inspect-hint">点击地图轮廓、三维建筑或名单。无证据的楼号不补猜。</p>
   <div class="building-search"><select id="buildingFilter" aria-label="建筑分组"><option value="">全部</option><option>知行楼</option><option>学思楼</option><option>乐群楼</option><option>公共建筑</option></select><input id="buildingSearch" type="search" placeholder="搜索楼栋" aria-label="搜索楼栋"></div>
   <div id="buildingList" class="building-list" aria-label="可选择的楼栋"></div>
-  <div id="buildingCard" class="building-card" aria-live="polite" hidden><strong id="buildingName"></strong><span id="buildingConfidence"></span><a id="buildingSource" target="_blank" rel="noopener noreferrer">查看公开地图对象</a></div>
+  <div id="buildingCard" class="building-card" aria-live="polite" hidden><strong id="buildingName"></strong><span id="buildingConfidence"></span><a id="buildingSource" target="_blank" rel="noopener noreferrer">查看公开地图对象</a>
+   <div id="layerControls" hidden>
+    <div class="layer-buttons" role="group" aria-label="外立面视角">
+      <button id="facadeFront" type="button" aria-pressed="false">主立面</button>
+      <button id="facadeSide" type="button" aria-pressed="false">侧立面</button>
+    </div>
+    <details id="layerMore"><summary>逐层建模与依据</summary><p id="layerCount"></p><p id="layerDetail"></p>
+      <a id="layerSource" target="_blank" rel="noopener noreferrer">查看公开依据</a>
+      <ol id="layerList" aria-label="从下到上的外观层带"></ol>
+    </details>
+   </div></div>
  </aside>
  <section id="caption" aria-live="polite">
   <h2 id="place"></h2>
@@ -85,6 +95,8 @@
   <h3>校门、边界和楼栋外墙</h3>
   <p>北门沿用原版；东门和南门参照同校区公开照片重建，根据地图道路对齐。<strong>校园边界是公开地图的用地边界，不代表实地围栏。</strong>灰绿色间断短栏为示意，已避开道路和步道，并为校门让出开口。公开指南提到东2门；未找到足以校准其位置和外观的来源，暂不绘入。本站不提供出入口或交通指引。</p>
   <p>大礼堂与学思楼3栋可在公开照片辨认的文字已经重绘，位置和字号近似。其他未确认字样保持空白。楼层、窗带、外廊和栏板按可见照片或组团特征近似，不作为逐层、逐窗测绘。可打开“楼栋查询”工具查看各栋的证据范围。</p>
+  <h3>逐栋外立面</h3>
+  <p>27 个非宿舍建筑分别构建外观层带，宿舍与体育馆室内不改。每栋主立面和侧立面可在「楼栋查询」里切换，展开可看到从下到上的层带，以及哪些是真实层数、至少达到某层、仅见外部层带或近似示意。楼层并非楼内平面；看不到的材料、背面、夹层和楼层高度不当作实测。</p>
   <h3>如何探索</h3>
   <p>拖动旋转，滚轮或双指缩放。右键拖动或双指平移。按方向键调整视角，按 Home 返回全景。选择底部地标直接飞往目的地，或开启自动漫游；拖动画面可随时停止。北门、湖岸和学生公寓视角可以点“走近看细节”，再点可回原视角。</p>
   <p>可在导览小地图中选择地标并切换到对应三维视角。地标按钮切换画面上的标注。相机按钮保存不含界面的当前画面。</p>

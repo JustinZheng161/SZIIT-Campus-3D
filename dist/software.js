@@ -66,6 +66,10 @@ export function makeCPU(canvas,model,baked,signs,exteriorSigns){
        }else if(m===12){r=193;g=155;bl=121}else if(m!==7&&m!==11){r=231;g=234;bl=229}
       }
      }
+     if(m===23){
+      const v=.92+(((floor(wx*.48)*98911^floor(wz*.48)*739^floor(wy*.31)*9719)>>>0)%61)*.002;
+      r*=v;g*=v;bl*=v;
+     }
      depth[o]=q;
      let light=0,shadow=0,tree=0;
      if(abs(wx)<812&&abs(wz)<812){

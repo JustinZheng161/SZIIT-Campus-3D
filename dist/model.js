@@ -1,3 +1,5 @@
+import {levelsFor} from './layer-profiles.js';
+import {buildFacadeEdge} from './layer-mesh.js';
 import {facadeDetail} from './facades.js';
 import {perimeterFence} from './perimeter-details.js';
 // Scene footprint is registered to the public school visitor map. Axes and proportions are indicative.
@@ -33,7 +35,7 @@ function rand(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/429496
 const pick=a=>a[Math.floor(rand()*a.length)],rng=(a,b)=>a+rand()*(b-a);
 const n=1500000,positions=new Float32Array(3*n),normals=new Int8Array(3*n),colors=new Uint8Array(4*n),uvs=new Float32Array(n*2),indices=new Uint32Array(n*2);
 let nv=0,ni=0;
-const lamps=[],park=[],cars=[],labels=[];
+const lamps=[],park=[],cars=[],labels=[],buildingAudit=[];
 const keepout=clearanceIndex(),treeSites=[],checked=[],relocated=[];
 let stamp=null, stampTransform=null;
 const capture=pts=>{if(stamp)keepout.add(stampTransform?pts.map(stampTransform):pts,stamp[0],stamp[1])};
@@ -283,7 +285,7 @@ for(const o of water){
  }
 }
 function extrude(o){
- const p=o.poly,h=o.h,id=o.kind,n=p.length;
+ const p=o.poly,h=o.h,id=o.kind,n=p.length,vFirst=nv,iFirst=ni,layered=levelsFor(o);
  const dorm=id==='dorm',teach=id==='academic',tower=id==='tower',gym=id==='gym',swim=id==='swim',glazed=id==='library'||id==='auditorium'||swim;
  const vol=dorm?0xC4C9C4:teach?0xDEDCD1:glazed?0x77A1AD:gym?0xA5ACA7:0xB7C2BC;
  const levelData=p.map(([x,z])=>[x,h,z]);
@@ -303,6 +305,16 @@ function extrude(o){
   const glassColor=id==='tower'?0x698FA4:dorm?0x5A6C71:0x7398A4;
   const isBroad=len>(dorm?12:tower?22:8),zwin=tower&&(name==='科技楼'?7:6);
   const nearDorm=dorm&&o.c[0]>=137&&o.c[0]<455,atGround=nearDorm&&isBroad;
+  if(layered){
+   buildFacadeEdge({o,d:layered,side:j,len,P,face,quad,pole,fine});
+   if((name==='大礼堂'&&j===0)||(name==='学思楼3'&&j===2)){
+    const hall=name==='大礼堂',uw=(hall?8.27:6.28)/len,center=hall?.80:.27;
+    let u=center-uw/2,v=center+uw/2;if(clockwise)[u,v]=[v,u];
+    const y=h-(hall?6.22:2.44),H=hall?2.2:1.54,D=.455;
+    quad(P(u,y,D),P(v,y,D),P(v,y+H,D),P(u,y+H,D),0xE9D7B3,hall?21:22);
+   }
+   continue;
+  }
   const slabY=3.65;
   if(atGround){
    face(slabY,h-slabY,0xC9C7B9,2,0);
@@ -407,6 +419,7 @@ function extrude(o){
    box(x,z,Math.min(12,q.w*.22),Math.min(6,q.d*.31),2.1,stone,h,.0,q.a)
   }
  }
+ if(audit)buildingAudit.push({id:o.id,dorm,levelCount:layered?.levels.length||0,vFirst,vLast:nv,iFirst,iLast:ni});
 }
 function Pcorner(q,s){return [q.c[0]+s*cos(q.a),q.c[1]+s*sin(q.a)]}
 for(const b of buildings)extrude(b);
@@ -589,5 +602,5 @@ for(let j=0;j<20;j++){
  }
 }
 if(nv>n||ni>n*2)throw Error('Model geometry capacity exceeded: '+nv+' vertices / '+ni+' indices');
-return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys},fenceAudit:fence}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
+return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys},fenceAudit:fence,buildingAudit}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
 }

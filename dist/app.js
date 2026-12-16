@@ -1,3 +1,4 @@
+import {levelsFor,ref as layerSources} from './layer-profiles.js';
 import {exteriorProfile} from './facades.js';
 import * as T from './three.module.min.js';
 import {createModel,viewpoints as views} from './model.js';
@@ -86,9 +87,32 @@ function openBuilding(b){
  $('buildingName').textContent=b.name;$('buildingConfidence').textContent=b.confidence+'｜'+exteriorProfile(b)[1];
  $('buildingSource').href='https://www.openstreetmap.org/way/'+b.id;
  $('btag').textContent=b.osmName||'未确认建筑';
+ const layer=levelsFor(b), controls=$('layerControls');
+ controls.hidden=!layer; $('layerMore').open=false;
+ $('facadeFront').setAttribute('aria-pressed','false');$('facadeSide').setAttribute('aria-pressed','false');
+ if(layer){
+  $('layerCount').textContent=layer.no;
+  $('layerDetail').textContent=layer.detail+' '+layer.hint;
+  $('layerSource').href=layerSources[layer.links[0]];
+  $('layerList').replaceChildren(...layer.levels.map((l,i)=>{
+   const a=document.createElement('li');a.textContent='层带 '+(i+1)+' · '+l.label;return a
+  }));
+ }
  const outlineRadius=Math.max(...b.poly.map(p=>Math.hypot(p[0]-b.c[0],p[1]-b.c[1])));
  const fit=Math.max(106,Math.hypot(outlineRadius,b.h*.54)*(width<height?3.8:3.05));
  fly({...pos,x:b.c[0],z:b.c[1],y:b.h*.50,b:.47,d:fit,a:.70},1100);
+}
+function closeFacade(side=false){
+ const b=selectedBuilding,profile=b&&levelsFor(b);if(!profile)return;
+ const a=profile.camera[side?'side':'angle'],sin=Math.sin(a),cos=Math.cos(a);
+ const w=Math.max(...b.poly.map(p=>Math.abs((p[0]-b.c[0])*cos-(p[1]-b.c[1])*sin)));
+ const dep=Math.max(...b.poly.map(p=>(p[0]-b.c[0])*sin+(p[1]-b.c[1])*cos));
+ const d=dep+Math.max(19,w*(width<600?1.45:1.01),b.h*(width<600?1.17:.93));
+ stopMotion();plan=false;$('plan').setAttribute('aria-pressed','false');
+ $('caption').classList.remove('active');
+ fly({...pos,x:b.c[0],z:b.c[1],y:b.h*.45,b:.155,d,a},800);
+ $('facadeFront').setAttribute('aria-pressed',!side);
+ $('facadeSide').setAttribute('aria-pressed',side);
 }
 function positionBuildingTag(){
  const b=selectedBuilding,tag=$('btag');
@@ -244,6 +268,7 @@ function bindEvents(){
  document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
   mode=Number(btn.dataset.mode);document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',btn===b));document.body.classList.toggle('night',mode===2);dirty=true;dismiss()
  });
+ $('facadeFront').onclick=()=>closeFacade(false);$('facadeSide').onclick=()=>closeFacade(true);
  $('inspect').onclick=()=>setInspect(!inspector);$('hideBuildings').onclick=()=>{setInspect(false);$('inspect').focus()};$('btag').onclick=()=>$('buildingSource').focus();
  $('toggleMini').onclick=()=>setMini(!miniShown);$('hideMini').onclick=()=>{setMini(false);$('toggleMini').focus()};
  $('togglePins').onclick=()=>{showPins=!showPins;$('togglePins').setAttribute('aria-pressed',showPins);$('pins').hidden=!showPins;dirty=true;dismiss()};

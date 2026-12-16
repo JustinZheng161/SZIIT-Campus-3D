@@ -74,3 +74,12 @@ button.on{color:white;background:var(--accent)}
 @media(max-height:690px) and (min-width:821px){.buildings{top:calc(var(--top) + 94px);left:auto;right:calc(var(--x) + 68px);max-height:calc(100dvh - 222px)}}
 
 #streetDetail{display:none;text-shadow:none;padding:0 12px;min-height:42px;margin-top:11px;border-radius:15px;font-size:.832rem;font-weight:640;color:#133937;background:#f2f8f1;box-shadow:0 2px 17px #00232e44}.active #streetDetail:not([hidden]){display:inline-flex;pointer-events:auto}.active #streetDetail[aria-pressed=true]{background:#0a685d;color:#fff}.venue #streetDetail{display:none!important}.active #streetDetail span:first-child{font-size:1.12rem}@media(max-width:710px){#streetDetail{min-height:44px;margin-top:8px}}@media(max-height:570px){#streetDetail{min-height:40px;margin-top:5px}}
+.layer-buttons{display:flex;gap:5px;margin:4px 0}
+.layer-buttons button{flex:1;border:1px solid #5e9585a3;border-radius:7px;padding:5px 8px;background:transparent;color:inherit;font:inherit;font-size:.72rem;cursor:pointer}
+.layer-buttons button[aria-pressed=true]{background:#0c756b;color:#fff}
+#layerMore{font-size:.68rem;max-height:155px;overflow:auto;overscroll-behavior:contain}
+#layerMore summary{cursor:pointer;font-weight:700;padding-block:3px}
+#layerMore p{padding:0;margin:4px 0;line-height:1.4}
+#layerList{margin:5px 0 0;list-style:none;padding:0;display:flex;gap:3px;flex-wrap:wrap}
+#layerList li{background:#4f978319;border:1px solid #61928b55;padding:2px 4px;border-radius:4px}
+@media(max-width:710px){#layerMore{max-height:95px}.layer-buttons button{min-height:30px}}
