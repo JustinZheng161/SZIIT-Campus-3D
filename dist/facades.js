@@ -3,7 +3,7 @@ export function exteriorProfile(o){
  const key=o.osmName;
  if(key==='致远楼')return ['waterside','湖侧柱廊和幕墙网格 · 校方照片','photo'];
  if(key==='科技楼')return ['tech','竖向玻璃分格与层间带 · 校方照片','photo'];
- if(key==='图书馆')return ['library','分层玻璃与横向楼板 · 校方照片','photo'];
+ if(key==='图书馆')return ['library','公开报道称六层；只按校方照片近似画外露窗带与绿色屋顶','photo'];
  if(key==='大礼堂')return ['auditorium','玻璃面与挑檐 · 校方照片','photo'];
  if(o.sector==='知行楼')return ['practice','实训楼组外廊、层带 · 组团照片，逐栋朝向细节近似','group'];
  if(o.sector==='学思楼')return ['teaching','教学楼组窗带和色块 · 组团照片，逐栋细节近似','group'];
