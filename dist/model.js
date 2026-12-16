@@ -4,6 +4,7 @@ import {ShapeUtils,Vector2} from './three.module.min.js';
 const pi=Math.PI, sin=Math.sin,cos=Math.cos, hypot=Math.hypot;
 import {northPortrait,watersidePortrait,apartmentRow} from './scene-detail.js';
 import {treeMesh} from './tree-geometry.js';
+import {observedTree} from './observed-tree.js';
 import {detailGarden,bridgeEnvelope,finishNorthSign} from './human-details.js';
 import {clearanceIndex,pointAt,routeLength,boundaryClear,majorRoadReserve} from './landscape-clearance.js';
 import {perimeter,bounds,roads,water,buildings,grounds,landmarks,inside,polyDistance,nearestPath,usedOrientation} from './layout.js';
@@ -36,6 +37,9 @@ const capture=pts=>{if(stamp)keepout.add(stampTransform?pts.map(stampTransform):
 const allowed=(x,z,r)=>boundaryClear([x,z],perimeter,r)&&keepout.hits(x,z,r).length===0;
 const roomFor=(x,z,r)=>treeSites.every(t=>hypot(x-t.x,z-t.z)>Math.max(2.3,(r+t.pit)*1.5));
 const nearRefs=[landmarks.north.p,landmarks.lakeside.p];
+// Existing, audited reference-area trees. Shape study is transferable; it is
+// not a claim that any of these is the photographed tree or identified species.
+const observedProfile=new Map(Object.entries({N01:'layered',N02:'open',N03:'arched',N04:'arched',N05:'layered',N08:'open',N10:'layered',N11:'arched',L01:'layered',L03:'open',L06:'arched',L10:'layered',D05:'layered',D09:'arched',D13:'open',D15:'layered',D16:'layered',D19:'open'}));
 function putTree({id,x,z,h,w,stretch=1,kind='round',type='infill',y=.16,allowMove=false,roadSide=null}){
  const pit=type==='street'?.82:Math.min(1.07,Math.max(.55,w*.27)),r=pit+.18;
  const original=[x,z];
@@ -55,9 +59,19 @@ function putTree({id,x,z,h,w,stretch=1,kind='round',type='infill',y=.16,allowMov
    [x,z]=target;if(audit)relocated.push({id,from:original,to:target,state:'moved'});
  }
  const lod=type==='north'||type==='lake'?(fine?2:1):type==='dorm'||type==='street'?1:(nearRefs.some(q=>hypot(x-q[0],z-q[1])<36)&&fine?1:0);
- if(type!=='infill'){disc(x,z,pit,pit,0xA89875,y-.023,20,12);disc(x,z,pit*.86,pit*.86,0x807551,y-.018,0,12);}
- const heldSeed=seed, style=treeMesh({id,x,z,h,w,stretch,kind,lod,y},{quad,tri,leafball});seed=heldSeed;
- park.push([x,z,w]);treeSites.push({id,x,z,h,pit,trunk:h*.029,type,style,lod,roadSide});return true
+ let shape=observedProfile.get(id), nearStudy=type==='north'||type==='dorm';
+ if(type==='street'){
+  // Square planter curb and inner soil inside same audited enclosing disk.
+  const a=pit*.655;
+  rect(x,z,a*2,a*2,0xA5A595,y-.025,20);rect(x,z,a*1.75,a*1.75,0x75694E,y-.020,9);
+  if(x>-230&&x<-25&&z>2&&z<190&&Number(id.split('-')[0].slice(1))%5===0)shape='open';
+ }else if(type!=='infill'){
+  disc(x,z,pit,pit,0x908668,y-.023,20,12);disc(x,z,pit*.86,pit*.86,0x766B51,y-.018,0,12);
+ }
+ const heldSeed=seed,spreading=shape==='arched'?1.10:shape==='open'?1.04:1,
+ style=shape?observedTree({id,x,z,h:h*(nearStudy?1.09:1),w:w*spreading,stretch,y,shape,fine:fine&&nearStudy,wash:type==='north'},{quad,tri,leafball}):treeMesh({id,x,z,h,w,stretch,kind,lod,y},{quad,tri,leafball});
+ seed=heldSeed;
+ park.push([x,z,w]);treeSites.push({id,x,z,h,pit,trunk:shape?h*.068:h*.029,type,style,lod,roadSide,footprint:type==='street'?'squareInDisk':'disk'});return true
 }
 function vert(p,col,m,nx,ny,nz,u,v){
  const i=nv++,k=i*3;
