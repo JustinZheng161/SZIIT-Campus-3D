@@ -5,6 +5,7 @@ import {createMini} from './minimap.js';
 import {pickBuilding,initIndex} from './inspect.js';
 import {landmarks,bounds} from './layout.js';
 import {makeGPU} from './gpu.js';
+import {closeViews} from './detail-views.js';
 const $=id=>document.getElementById(id);
 const paths={
  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
@@ -32,7 +33,7 @@ const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColo
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=svg(i.dataset.icon));
 const cam=new T.PerspectiveCamera(41,1,.35,3900);
 const tau=Math.PI*2, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const vec=new T.Vector3(),goal={...views[0]};
+const vec=new T.Vector3(),goal={...views[0]};let streetClose=false, quietRenderer=false,slowFrames=0;
 let canvas=$('view'),width=1,height=1,dpr=1,runner,tw=null,pos={...views[0]},last=0,frame=0,st=0,mode=0,lit=0,warm=0,playing=false,tourStart=0,showPins=false,plan=false,dirty=true,quality=1,timeShown=0,soft=false,lowPower=false;
 let venue=null, venueActive=false, venuePage=0, venueViews=[], venueLoading=false, resumeCaption=false, miniShown=false, mini=null, indexUI=null, inspector=false, selectedBuilding=null, clickStart=null;
 function selectGym(i,transition=true){
@@ -49,7 +50,7 @@ function useCampus(){
  for(const id of ['view','stops','play','toggleMini','togglePins','inspect','plan'])$(id).hidden=false;
  $('pins').hidden=!showPins;setMini(miniShown); if(inspector)$('buildings').hidden=false;
  document.body.classList.toggle('night',mode===2);
- const v=views[st];$('place').textContent=v.title;$('about').textContent=v.text;$('caption').classList.toggle('active',resumeCaption);
+ const v=views[st];streetClose=false;detailButton(v);$('place').textContent=v.title;$('about').textContent=v.text;$('caption').classList.toggle('active',resumeCaption);
  dismiss();resize();dirty=true;
 }
 async function useGym(){
@@ -128,14 +129,27 @@ function fly(to,period=1540){
  const src={...pos},a=src.a;
  to.a=a+Math.atan2(Math.sin(to.a-a),Math.cos(to.a-a));
  const travel=Math.hypot(to.x-src.x,to.z-src.z);
- tw={start:performance.now(),period:reduce||lowPower?1:period,src,to,lift:travel*.34};
+ tw={start:performance.now(),period:reduce||lowPower||quietRenderer?1:period,src,to,lift:travel*.34};
  dirty=true;
+}
+function detailButton(v=views[st]){
+ const b=$('streetDetail');b.hidden=venueActive||!closeViews[v.id];
+ b.setAttribute('aria-pressed',streetClose); b.lastElementChild.textContent=streetClose?'返回原视角':'走近看细节'
+}
+function chooseDetail(){
+ const v=views[st],n=closeViews[v.id];if(!n||venueActive)return;
+ if(streetClose){go(st);$('streetDetail').focus();return}
+ togglePlay(false);streetClose=true;plan=false;$('plan').setAttribute('aria-pressed',false);dismiss();detailButton(v);
+ $('place').textContent=n.title;$('about').textContent=n.text;$('caption').classList.add('active');
+ let cfg={...v,...n};
+ if(width<520&&v.id==='north')cfg.d*=1.19;
+ fly(cfg,1270)
 }
 function go(i,auto=false){
  if(!auto)togglePlay(false);
  selectedBuilding=null;indexUI?.mark(null);mini?.buildingsMode(inspector,null);$('buildingCard').hidden=true;
  plan=false;$('plan').setAttribute('aria-pressed',false);
- st=i;dismiss();const v=views[i];
+ st=i;dismiss();const v=views[i];streetClose=false;detailButton(v);
  stops.forEach((e,k)=>e.setAttribute('aria-pressed',k===i));const parent=$('stops'),e=stops[i];
  const over=e.offsetLeft-parent.offsetLeft-parent.scrollLeft;
  if(over<0||over+e.offsetWidth>parent.clientWidth||i===0)parent.scrollTo({left:Math.max(0,e.offsetLeft-parent.offsetLeft-(parent.clientWidth-e.offsetWidth)/2),behavior:reduce?'instant':'smooth'});
@@ -242,6 +256,7 @@ function bindEvents(){
    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='深信漫游-'+(venueActive?'体育馆-'+venueViews[venuePage].name:views[st].name+'-'+['白昼','黄昏','夜景'][mode])+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
    },'image/png')}catch{message('请使用浏览器截图保存当前画面')}
  };
+ $('streetDetail').onclick=chooseDetail;
  $('info').onclick=()=>{togglePlay(false);dismiss();$('help').showModal()};
  $('close').onclick=()=>$('help').close();
  $('help').addEventListener('click',e=>{if(e.target===$('help')){let r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('help').close()}});
@@ -266,8 +281,11 @@ function draw(now){
   if(now-tourStart>8600)go((st+1)%views.length,true);
   else if(!tw&&!reduce&&!lowPower){pos.a+=elapsed*.000059;dirty=true}
  }
- if(dirty||(!soft&&!reduce&&!lowPower&&elapsed>92&&['tower','lakeside','north'].includes(views[st].id))){
-   last=now;cameraUpdate();runner.render(cam,reduce?0:now/1000,lit,warm);placeMarkers();dirty=false
+ if(dirty||(!soft&&!reduce&&!lowPower&&!quietRenderer&&!streetClose&&elapsed>235&&['tower','lakeside','north'].includes(views[st].id))){
+   last=now;cameraUpdate();const begin=performance.now();runner.render(cam,reduce?0:now/1000,lit,warm);placeMarkers();dirty=false;
+   if(performance.now()-begin>95)slowFrames++;else slowFrames=Math.max(0,slowFrames-1);
+   if(!quietRenderer&&slowFrames>2){quietRenderer=true;quality=Math.min(quality,.82);resize(true);dirty=true}
+
  }
  frame=requestAnimationFrame(draw)
 }

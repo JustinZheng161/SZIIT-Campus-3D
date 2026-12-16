@@ -156,11 +156,11 @@ void main(){
    vec2 ripple=vec2(noise(rp*.30+time*.028),noise(rp*.87-time*.12))-.5;
    vec2 screen=gl_FragCoord.xy/vp;
    vec3 reflection=texture2D(reflected,clamp(screen+vec2(ripple.x*(m==19?.00075:.0042),ripple.y*(m==19?.0028:.012)),.001,.999)).rgb;
-   vec3 water=m==19?mix(vec3(.121,.165,.154),vec3(.026,.054,.062),night):mix(vec3(.37,.52,.39),vec3(.036,.142,.215),night);
+   vec3 water=m==19?mix(vec3(.121,.165,.154),vec3(.026,.054,.062),night):mix(vec3(.287,.389,.287),vec3(.036,.120,.157),night);
    water*=.91+.10*noise(rp*.145)-sunny*.26;
    base=mix(water,reflection,(m==19?.69:.18)+(m==19?.27:.61)*pow(1.-max(0.,abs(V.y)),2.));
-   base+=(m==19?.22:1.)*vec3(.065,.082,.092)*(noise(vec2(rp.x*.62,rp.y*3.7)+time*.29)-.37);
-   base+=glow*.21*smoothstep(.8,.91,noise(vec2(rp.x*.81,rp.y*3.97)+time*.35));
+   base+=(m==19?.22:.63)*vec3(.065,.082,.092)*(noise(vec2(rp.x*.62,rp.y*3.7)+time*.29)-.37);
+   base+=glow*(m==19?.13:.11)*smoothstep(.82,.93,noise(vec2(rp.x*.81,rp.y*3.97)+time*.35));
  }
  float fog=1.-exp(-.00000052*max(0.,dist-560.)*max(0.,dist-560.));
  if(m==18)fog=max(.28,fog);

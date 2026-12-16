@@ -68,7 +68,7 @@ export function makeCPU(canvas,model,baked,signs){
       const si=4*(floor((wx+880+.79*wy)*S/1760)+S*floor((wz+880-.49*wy)*S/1760));shadow=A[si]/3>wy+.59?1:0
      }
      const shade=sun*(1-shadow),oc=1-.21*tree;
-     if(m===4||m===19){let f=.91+.12*((x*71+y*337)%61)/61;r=(m===19?54:94)*f;g=(m===19?67:133)*f;bl=(m===19?66:99)*f}
+     if(m===4||m===19){let f=.91+.12*((x*71+y*337)%61)/61;r=(m===19?54:75)*f;g=(m===19?67:104)*f;bl=(m===19?66:78)*f}
      const glow=nt*(lit*.92+light*.51)+du*.19*lit;
      const fog=min(.86,max(0,(d-555)*.00045));
      const off=4*o;

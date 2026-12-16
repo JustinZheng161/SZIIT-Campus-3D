@@ -4,6 +4,7 @@ import {ShapeUtils,Vector2} from './three.module.min.js';
 const pi=Math.PI, sin=Math.sin,cos=Math.cos, hypot=Math.hypot;
 import {northPortrait,watersidePortrait,apartmentRow} from './scene-detail.js';
 import {treeMesh} from './tree-geometry.js';
+import {detailGarden,bridgeEnvelope,finishNorthSign} from './human-details.js';
 import {clearanceIndex,pointAt,routeLength,boundaryClear,majorRoadReserve} from './landscape-clearance.js';
 import {perimeter,bounds,roads,water,buildings,grounds,landmarks,inside,polyDistance,nearestPath,usedOrientation} from './layout.js';
 const focus=(k,y)=>{const [x,z]=landmarks[k].p;return {x,y,z}};
@@ -209,11 +210,9 @@ for(const r of roads){
  stamp=[bridge?'bridge':foot?'walk':'road',r.id];
  if(bridge){
   const y=water.some(f=>p.some(x=>inside(x,f.poly)))?.88: .44;
-  ribbon(p,w,0xADAEA3,y,20,0,.31);
-  for(const e of [-1,1]){
-   ribbon(p,.075,0x6E8484,y+.86,0,e*w*.47,.04);
-   for(const q of section(p))pole(q.x+q.nx*w*.47*e,q.z+q.nz*w*.47*e,.04,.88,0x73817F,y,0,4)
-  }
+  ribbon(p,w,0xC3C5BD,y,20,0,.31);
+  stamp=null;
+  bridgeEnvelope({p,w,y,kind:r.id,detail:p.some(a=>water.some(wt=>inside(a,wt.poly)))},{ribbon,section,box,rect,pole,beam,path});
   continue
  }
  if(r.dry){for(const p of r.dry)polygon(p,foot?0xBFC3B8:0x67726F,foot?.16:.106,foot?20:8);continue;}
@@ -249,7 +248,11 @@ for(const o of water){
   const bank=(u)=>[[a[0]+nx*u,a[1]+nz*u],[b[0]+nx*u,b[1]+nz*u]];
   const middle=[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
   const hard=roads.some(r=>r.kind==='foot'&&nearestPath(middle,r)<5.8);
-  if(hard){stamp=['walk','lake-step-'+j];for(let i=0;i<3;i++)ribbon(bank(.26+.57*i),.65,i===2?0xBCC2B3:0xA9ACA2,.26+.105*i,20,0,.095);stamp=null;}
+  if(hard){
+   stamp=['walk','lake-step-'+j];for(let i=0;i<3;i++)ribbon(bank(.26+.57*i),.65,i===2?0xC3C3B8:0xB5B5A8,.26+.105*i,20,0,.103);
+   stamp=null;
+   ribbon(bank(.524),.042,0x647370,.273);ribbon(bank(1.094),.04,0x65746F,.378);ribbon(bank(1.664),.04,0x5B6A68,.484);
+  }
   else{
    stamp=['bank','lake-rock-'+j];ribbon(bank(.23),.57,0x959581,.253);stamp=null;
    for(let u=1.09;u<l;u+=rng(1.08,2.43)){
@@ -282,14 +285,34 @@ function extrude(o){
   const face=(y,H,c,m=0,d=.035,u=0,v=1)=>{const w=Math.max(.01,(v-u)*len);if(clockwise)[u,v]=[v,u];quad(P(u,y,d),P(v,y,d),P(v,y+H,d),P(u,y+H,d),c,m,w,H);};
   const glassColor=id==='tower'?0x698FA4:dorm?0x5A6C71:0x7398A4;
   const isBroad=len>(dorm?12:tower?22:8),zwin=tower&&(name==='科技楼'?7:6);
-  if(name==='致远楼'&&isBroad){
+  const nearDorm=dorm&&o.c[0]>=137&&o.c[0]<455,atGround=nearDorm&&isBroad;
+  const slabY=3.65;
+  if(atGround){
+   face(slabY,h-slabY,0xC9C7B9,2,0);
+   face(.20,slabY-.23,0x47565A,13,-1.23);
+   face(.23,.32,0x8B9187,20,.057);
+   face(slabY-.35,.37,0xDAD9CE,20,.075);
+   const span=Math.max(2,Math.round(len/4.1));
+   for(let q=0;q<=span;q++){
+    const t=q/span,rr=.29/len,u=Math.max(0,t-rr),v=Math.min(1,t+rr);
+    if(v-u<1e-4)continue;
+    face(.27,slabY-.34,0xD2CFC0,20,.071,u,v);
+    quad(P(u,.27,.071),P(u,.27,-.34),P(u,slabY-.07,-.34),P(u,slabY-.07,.071),0xA3A79C,20);
+    quad(P(v,.27,-.34),P(v,.27,.071),P(v,slabY-.07,.071),P(v,slabY-.07,-.34),0x9A9F96,20);
+   }
+  }else if(name==='致远楼'&&isBroad){
    const base=9.7;
    face(base,h-base,vol,6,0);
    face(.19,base-.22,0x527A87,13,-1.60);
+   face(.23,.27,0x969E93,20,.019);
+   face(base-.61,.27,0x858D8A,20,.049);
    face(base-.42,.50,0xCACFCA,0,.075);
    for(let j=0,M=Math.max(5,Math.round(len/3.25));j<=M;j++){
     const u=j/M,r=.52/len;
-    face(.25,base-.35,0xEBECE3,0,.078,Math.max(0,u-r),Math.min(1,u+r));
+    const u0=Math.max(0,u-r),u1=Math.min(1,u+r);
+    face(.25,base-.35,0xEEEDE2,20,.078,u0,u1);
+    quad(P(u0,.24,.078),P(u0,.24,-.41),P(u0,base-.09,-.41),P(u0,base-.09,.078),0xB4BAAC,20);
+    quad(P(u1,.24,-.41),P(u1,.24,.078),P(u1,base-.09,.078),P(u1,base-.09,-.41),0xA6AFA9,20);
     if(j>0&&j<M){face(2.8,.29,0xA5B3B1,0,-.96,(j-1)/M,u);face(5.75,.25,0xADB8B5,0,-.92,(j-1)/M,u)}
    }
   }else face(.14,h-.14,vol,(dorm&&isBroad)?2:((tower&&isBroad)?zwin:glazed?13:(teach&&isBroad&&o.sector==='知行楼')?12:teach&&isBroad?1:0),0);
@@ -297,18 +320,24 @@ function extrude(o){
    const m=Math.max(4,Math.round(len/2.76));
    for(let f=1;f<18;f++){
     const y=.11+f*(h-.8)/18;
-    face(y,.32,0xD2D6CD,0,.092);
+    face(y,.36,0xD6D7CD,20,.105);
+    if(nearDorm&&f<10)face(y-.15,.12,0x8F9A94,0,.155);
    }
    for(let r=1;r<m;r++){
     const u=r/m,slot=.052/len;
-    face(.72,h-1.05,0xA7B5B4,0,.10,u-slot,u+slot)
+    face(atGround?slabY:.72,h-(atGround?slabY+.28:1.05),0xA7B5B4,0,.10,u-slot,u+slot)
    }
    const a1=P(.10,h+.16,.29),b1=P(.93,h+.16,.29);
    beam([a1[0],a1[2]],[b1[0],b1[2]],.19,.45,0xDFDDD3,h+.48);
   }else if(dorm&&len>2.2){
    if(j%3!==1)for(let f=0;f<15;f++){
-    const y=2.22+f*(h-2.5)/16;
-    face(y,.72,0x577178,0,.055,.18,.79);
+    const y=3.05+f*(h-3.9)/16,left=.18,right=.79;
+    face(y,nearDorm?1.16:.72,nearDorm?0x354753:0x577178,0,.055,left,right);
+    if(nearDorm){
+     face(y-.20,.20,0xD4D6CC,20,.13,left-.02,right+.02);
+     face(y+1.16,.18,0x9DA49B,20,.111,left,right);
+     face(y+.16,.054,0xAAB4A7,0,.131,left+.01,right-.01);
+    }
    }
   }else if(teach&&isBroad){
    for(let f=1;f<=4;f++)face(f*3.91,.63,0xDBDDD6,0,.087);
@@ -412,17 +441,8 @@ asset([0,0],landmarks.north.p,1,1,1,.025,()=>{
  stamp=['walk','north-plaza'];rect(0,2,42,20.2,0xD0CEC1,.125,20);stamp=null;
  const pool=[[-17,-3.9],[13.9,-3.9],[15.5,-3.35],[16.6,-2.43],[16.82,-1.1],[16.82,1.65],[-16.82,1.65],[-16.82,-2.05],[-16.32,-3.05]];
  stamp=['water','north-reflecting-pool'];polygon(pool,0x303F42,.24,19);stamp=null;path([...pool,pool[0]],.31,0x2D3838,.262);path([...pool,pool[0]],.13,0xA3AAA0,.29);
- const shade=0xE8E6D9;
- function plinth(x,w,h,kind){
-  box(x,.49,w,.71,.33,0x6F6C5E,.25,20);
-  box(x,.61,w,.94,h-.29,shade,.56,20);
-  box(x,.57,w+.06,1.05,.13,0xEEECE1,h+.18,20);
-  // Sloped stone fascia, with the Chinese/English rows drawn as local typography.
-  const A=x+w*.5-.039,B=x-w*.5+.039; const textH=h-.31;
-  const u=kind===15?18.2:18.9,v=kind===15?2.16:2.14;
-  quad([A,.61,.117],[B,.61,.117],[B,.61+textH,.002],[A,.61+textH,.002],shade,kind,u,v);
- }
- plinth(7.78,13.4,2.06,16);plinth(-6.7,15.54,1.87,15);
+ finishNorthSign({quad,tri,box,rect,polygon,ribbon,beam});
+ detailGarden({quad,tri,box,rect,polygon,ribbon,beam,path,disc,pole});
  for(let i=0;i<570;i++){
   const t=i/569,x=rng(-19.1,14.9),width=1.7+(15-x)*.168,z=-4.22-rand()*width,r=rng(.17,.35),y=rng(.24,.48);
   if(z< -9.2+.011*(x+9)*(x+9))continue;
@@ -433,10 +453,6 @@ asset([0,0],landmarks.north.p,1,1,1,.025,()=>{
    tri([ax,ay+.049,az],[ax+cos(a)*rs,ay,az+sin(a)*rs],[ax+cos(a+.91)*rs,ay+.047,az+sin(a+.91)*rs],col,10);
    tri([ax,ay+.049,az],[ax+cos(a+2.91)*rs,ay+.036,az+sin(a+2.91)*rs],[ax+cos(a+3.62)*rs,ay-.026,az+sin(a+3.62)*rs],col,10);
   }
- }
- for(let i=-1;i<=1;i++){
-  box(-20.6+i*2.95,1,1.7,2.5,2.42,0x7296A7,.14,13);
-  box(-20.6+i*2.95,1,2.11,3.04,.125,0xD9DDD7,2.56);
  }
  for(const x of [-19,18.6]){
   pole(x,4.65,.067,6.15,0xA5B0AD,.11,0,6);

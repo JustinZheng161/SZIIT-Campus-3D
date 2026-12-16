@@ -72,3 +72,5 @@ button.on{color:white;background:var(--accent)}
 .building-card strong{font-size:.78rem}.building-card span,.building-card a{font-size:.68rem}
 @media(max-width:820px){.buildings{top:auto;bottom:calc(var(--bottom) + 74px);width:min(256px,calc(100vw - 73px));max-height:min(315px,42dvh);left:12px}}
 @media(max-height:690px) and (min-width:821px){.buildings{top:calc(var(--top) + 94px);left:auto;right:calc(var(--x) + 68px);max-height:calc(100dvh - 222px)}}
+
+#streetDetail{display:none;text-shadow:none;padding:0 12px;min-height:42px;margin-top:11px;border-radius:15px;font-size:.832rem;font-weight:640;color:#133937;background:#f2f8f1;box-shadow:0 2px 17px #00232e44}.active #streetDetail:not([hidden]){display:inline-flex;pointer-events:auto}.active #streetDetail[aria-pressed=true]{background:#0a685d;color:#fff}.venue #streetDetail{display:none!important}.active #streetDetail span:first-child{font-size:1.12rem}@media(max-width:710px){#streetDetail{min-height:44px;margin-top:8px}}@media(max-height:570px){#streetDetail{min-height:40px;margin-top:5px}}
