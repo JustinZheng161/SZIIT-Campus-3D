@@ -61,3 +61,16 @@ export function gateSigns(){
  line('START HERE  MAKE A DIFFERENCE',458,47,13,'Arial,sans-serif',1182);
  return el
 }
+export function exteriorSigns(){
+ const el=document.createElement('canvas');el.width=1024;el.height=512;
+ const c=el.getContext('2d');c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+ function text(t,x,y,font,main,stroke,width){
+  c.font=font;c.fillStyle=main;c.strokeStyle=stroke;c.lineWidth=width;c.strokeText(t,x,y);c.fillText(t,x,y);
+ }
+ const cn='"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';
+ // Typeface and tracking are approximations of lettering visible on school photos.
+ text('大 礼 堂',512,82,'bold 116px '+cn,'#e7d4ad','#82694c',8);
+ text('Auditorium',512,196,'bold 64px Arial','#e7d4ad','#82694c',6);
+ text('学思楼 3',512,389,'bold 132px '+cn,'#6e624b','#a79878',7);
+ return el;
+}

@@ -1,6 +1,7 @@
+import {exteriorProfile} from './facades.js';
 import * as T from './three.module.min.js';
 import {createModel,viewpoints as views} from './model.js';
-import {lightmaps,gateSigns} from './light.js';
+import {lightmaps,gateSigns,exteriorSigns} from './light.js';
 import {createMini} from './minimap.js';
 import {pickBuilding,initIndex} from './inspect.js';
 import {landmarks,bounds} from './layout.js';
@@ -82,7 +83,7 @@ function setInspect(state){
 function openBuilding(b){
  if(!b)return;if(!inspector)setInspect(true);stopMotion();
  selectedBuilding=b;indexUI.mark(b);mini?.buildingsMode(true,b);$('buildingCard').hidden=false;
- $('buildingName').textContent=b.name;$('buildingConfidence').textContent=b.confidence;
+ $('buildingName').textContent=b.name;$('buildingConfidence').textContent=b.confidence+'｜'+exteriorProfile(b)[1];
  $('buildingSource').href='https://www.openstreetmap.org/way/'+b.id;
  $('btag').textContent=b.osmName||'未确认建筑';
  const outlineRadius=Math.max(...b.poly.map(p=>Math.hypot(p[0]-b.c[0],p[1]-b.c[1])));
@@ -290,7 +291,7 @@ function draw(now){
  frame=requestAnimationFrame(draw)
 }
 async function boot(){
- const gates=gateSigns(),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+ const gates=gateSigns(),exteriors=exteriorSigns(),gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');lowPower=!!(ext&&/swiftshader|llvmpipe|software|virgl/i.test(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL))));}
  const model=createModel({fine:!!gl&&!lowPower});
  const baked=lightmaps(model,gl?2048:1024);
@@ -298,12 +299,12 @@ async function boot(){
    const dbg=gl.getExtension('WEBGL_debug_renderer_info');
    lowPower=!!(dbg&&/swiftshader|llvmpipe|software|virgl/i.test(String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))));
    if(lowPower)quality=.81;
-   runner=makeGPU(canvas,gl,model,baked,gates,lowPower);resize(true);cameraUpdate();runner.render(cam,0,0,0)
+   runner=makeGPU(canvas,gl,model,baked,gates,exteriors,lowPower);resize(true);cameraUpdate();runner.render(cam,0,0,0)
   }catch(e){console.warn('GPU scene unavailable',e);runner=null}}
  if(!runner){
   const {makeCPU}=await import('./software.js');soft=true;
   const replacement=canvas.cloneNode(false);canvas.replaceWith(replacement);canvas=replacement;
-  runner=makeCPU(canvas,gl?createModel({fine:false}):model,baked,gates);resize(true);cameraUpdate();runner.render(cam,0,0,0)
+  runner=makeCPU(canvas,gl?createModel({fine:false}):model,baked,gates,exteriors);resize(true);cameraUpdate();runner.render(cam,0,0,0)
  }
  mini=createMini($('miniSVG'),i=>{go(i);if(matchMedia('(max-width:710px)').matches){setMini(false);stops[i].focus()}},views,openBuilding); indexUI=initIndex(openBuilding);
  setMini(matchMedia('(min-width:1150px) and (min-height:700px)').matches);

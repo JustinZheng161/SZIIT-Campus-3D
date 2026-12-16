@@ -1,6 +1,7 @@
 import source from './osm-campus.js';
+import {gateAnchors} from './gate-details.js';
 import dryWalk from './shore-walks.js';
-export const perimeter=source.campus,bounds=source.bbox,buildings=source.buildings,grounds=source.grounds,water=source.water,landmarks=source.land;
+export const perimeter=source.campus,bounds=source.bbox,buildings=source.buildings,grounds=source.grounds,water=source.water,landmarks={...source.land,south:{...source.land.south,p:gateAnchors.south.p},east:{...source.land.east,p:gateAnchors.east.p}};
 const hyp=Math.hypot;
 export function inside([x,y],p){
  let c=false;

@@ -1,5 +1,8 @@
+import {facadeDetail} from './facades.js';
+import {perimeterFence} from './perimeter-details.js';
 // Scene footprint is registered to the public school visitor map. Axes and proportions are indicative.
 // Units are artistic proportions. All geometry below is generated locally.
+import {eastGate,southGate,gateAnchors} from './gate-details.js';
 import {ShapeUtils,Vector2} from './three.module.min.js';
 const pi=Math.PI, sin=Math.sin,cos=Math.cos, hypot=Math.hypot;
 import {northPortrait,watersidePortrait,apartmentRow} from './scene-detail.js';
@@ -21,8 +24,8 @@ export const viewpoints=[
  {id:'workshop',icon:'book',name:'知行楼',title:'实训 · 知行楼',text:'点击各栋查看知行楼 1 至 7 栋。',...focus('workshop',10),a:-.36,b:.46,d:198},
  {id:'college',icon:'book',name:'学思楼',title:'教学 · 学思楼',text:'学思楼 1 至 4 栋按各自真实地图轮廓独立呈现。',...focus('college',9),a:.66,b:.44,d:183},
  {id:'gym',icon:'track',name:'体育馆',title:'南区 · 体育馆',text:'体育馆与游泳馆位于校园南部。',...focus('gym',8),a:.38,b:.37,d:155},
- {id:'south',icon:'gate',name:'南门',title:'红棉路 · 南门',text:'校园南端的示意位置，非出入或交通指引。',...focus('south',3.6),a:.22,b:.25,d:86},
- {id:'east',icon:'gate',name:'东门',title:'龙飞大道 · 东门',text:'校园东侧的示意位置，非出入或交通指引。',...focus('east',4.2),a:1.48,b:.25,d:98}
+ {id:'south',icon:'gate',name:'南门',title:'红棉路 · 南门',text:'参照公开照片重建双车道间的绿岛和右侧竖碑；位置沿公开地图近似。',...focus('south',6.0),a:.14,b:.12,d:56},
+ {id:'east',icon:'gate',name:'东门',title:'龙飞大道 · 东门',text:'参照公开照片重建包入浅灰裙楼的过门及横格栅；未转写旧校名。',...focus('east',5.2),a:1.42,b:.18,d:72}
 ];
 export function createModel({fine=true,audit=false}={}){
 let seed=40988;
@@ -329,6 +332,16 @@ function extrude(o){
     quad(P(u1,.24,-.41),P(u1,.24,.078),P(u1,base-.09,.078),P(u1,base-.09,-.41),0xA6AFA9,20);
     if(j>0&&j<M){face(2.8,.29,0xA5B3B1,0,-.96,(j-1)/M,u);face(5.75,.25,0xADB8B5,0,-.92,(j-1)/M,u)}
    }
+  }else if(id==='auditorium'&&isBroad&&(j===0||j===1)){
+   const under=5.36;
+   face(under,h-under,0x759BE9,13,0);
+   face(.15,under-.15,0x476775,13,-2.07);
+   face(under-.26,.28,0xDADCD1,20,.33);
+   quad(P(0,under-.07,-2.07),P(1,under-.07,-2.07),P(1,under-.07,.35),P(0,under-.07,.35),0xDFDDD1,20,len,2.42);
+   for(let k=0,cols=Math.max(5,Math.round(len/7.5));k<=cols;k++){
+    const u=(k+.15)/(cols+.3),q=P(u,.14,-.55);
+    pole(q[0],q[2],.29,under-.18,0xCDD0C2,.14,20,8)
+   }
   }else face(.14,h-.14,vol,(dorm&&isBroad)?2:((tower&&isBroad)?zwin:glazed?13:(teach&&isBroad&&o.sector==='知行楼')?12:teach&&isBroad?1:0),0);
   if(dorm&&isBroad){
    const m=Math.max(4,Math.round(len/2.76));
@@ -369,7 +382,24 @@ function extrude(o){
     if(name==='致远楼')face(y0-1.12,1.01,0xC2C8C1,0,.14,start,end);
    }else if(!isBroad&&!glazed)face(.7,h-.81,0xE7E8DF,14,.067,.001,.999)
   }else if(glazed)for(let f=1;f<4;f++)face(f*h/4,.31,0xDCE0D8,0,.094);
+  facadeDetail({o,len,isBroad,side:j,face,P,quad});
+  if((name==='大礼堂'&&j===0)||(name==='学思楼3'&&j===2)){
+   const hall=name==='大礼堂',uw=(hall?8.27:6.28)/len,center=hall?.80:.27;
+   let u=center-uw/2,v=center+uw/2;if(clockwise)[u,v]=[v,u];
+   const y=h-(hall?6.22:2.44),H=hall?2.2:1.54,D=.455;
+   quad(P(u,y,D),P(v,y,D),P(v,y+H,D),P(u,y+H,D),0xE9D7B3,hall?21:22);
+  }
+
   if(!gym)face(h-.38,.48,white,0,.08);
+ }
+ if(id==='library'){
+  const q=usedOrientation(p);
+  asset([0,0],q.c,1,1,1,q.a,()=>{
+   for(const z of [-q.d*.26,q.d*.265])rect(0,z,q.w*.85,q.d*.315,0x82A262,h+.075,3);
+   rect(0,0,q.w*.88,q.d*.065,0xC9CDC2,h+.096,20);
+   rect(-q.w*.345,0,q.w*.038,q.d*.84,0xDADCDF,h+.110,20);
+   for(const z of [-q.d*.465,q.d*.465])box(0,z,q.w*.94,.193,.55,0xD6D9D0,h+.07,20);
+  });
  }
  if(dorm||id==='library'){
   const q=usedOrientation(p),[x,z]=q.c;
@@ -477,10 +507,9 @@ asset([0,0],landmarks.north.p,1,1,1,.025,()=>{
  for(let j=0;j<10;j++)rect(-13.8+j*2.67,-7.1,1.3,.18,0xB8BAA7,.178,0,.04)
 });
 
-for(const k of ['east','south']){
- const [x,z]=landmarks[k].p,dir=k==='south'?-.10:1.49;
- box(x,z,6.3,3.2,2.9,0x8CABB0,.15,13,dir);
- box(x,z,7.1,4.3,.26,white,3.05,0,dir);
+for(const [key,model] of [['east',eastGate],['south',southGate]]){
+ const a=gateAnchors[key];
+ asset([0,0],a.p,1,1,1,a.angle,()=>model({box,rect,quad,polygon,path}));
 }
 for(const [id,x,z,h,w,stretch,kind] of northPortrait){
  const a=.025, q=landmarks.north.p;
@@ -521,6 +550,7 @@ for(let i=0,n=0;i<5600&&n<530;i++){
  if(putTree({id:'F'+(n+1),x,z,h:w*rng(1.6,2.23),w,kind:i%5===0?'upright':i%6===0?'sparse':'round',type:'infill'}))n++;
 }
 
+const fence=perimeterFence({perimeter,keepout,sites:treeSites,beam,box});
 for(const r of proxroads.filter(r=>r.kind==='major'||r.kind==='car')){
  const w=r.w,p=r.center;let gap=0;
  for(let j=1;j<p.length;j++){
@@ -559,5 +589,5 @@ for(let j=0;j<20;j++){
  }
 }
 if(nv>n||ni>n*2)throw Error('Model geometry capacity exceeded: '+nv+' vertices / '+ni+' indices');
-return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys}}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
+return {...(audit?{treeAudit:{sites:treeSites,relocated,polys:keepout.polys},fenceAudit:fence}:{}),positions:positions.subarray(0,nv*3),normals:normals.subarray(0,nv*3),colors:colors.subarray(0,nv*4),uvs:uvs.subarray(0,nv*2),indices:indices.subarray(0,ni),lamps,park};
 }

@@ -40,7 +40,7 @@ vec3 skyColor(vec3 dir){
 }
 `;
 const fragment=common+`
-uniform sampler2D lightMap2, reflected, signs;
+uniform sampler2D lightMap2, reflected, signs, exteriorSignMap;
 uniform float mapSide;
 varying vec3 wp,nrm,col;
 varying vec2 uv0;
@@ -131,6 +131,11 @@ void main(){
   vec2 t=st/vec2(m==15?18.2:18.9,m==15?2.16:2.14);
   color=texture2D(signs,vec2(t.x,(m==15?.5:.0)+.5*t.y)).rgb;
  }
+ if(m==21||m==22){
+  vec4 lettering=texture2D(exteriorSignMap,vec2(st.x,(m==21?.5:.0)+.5*st.y));
+  if(lettering.a<.32)discard;
+  color=lettering.rgb;
+ }
  if(m==0&&N.y>.8)color*=.977+.034*noise(wp.xz*.73);
  vec3 sunDir=normalize(vec3(-.79,1.,.49));
  float d=max(0.,dot(N,sunDir));
@@ -149,7 +154,7 @@ void main(){
   base=mix(base,glassSky,glazing*(.47+.1*refl.y)*(1.-night*.81));
  }
  if(m==5)lit=1.;
- if(m==15||m==16)base+=night*color*.485;
+ if(m==15||m==16||m==21||m==22)base+=night*color*.485;
  base+=glow*lit*(night*.885+amber*.31);
  if(m==4||m==19){
    vec2 rp=wp.xz;
@@ -181,15 +186,16 @@ void main(){
  vec3 c=skyColor(ray);
  gl_FragColor=vec4(c,1.);
 }`;
-export function makeGPU(canvas,gl,model,baked,gates,lowPower=false){
+export function makeGPU(canvas,gl,model,baked,gates,exteriorSigns,lowPower=false){
  const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
  renderer.autoClear=false;
  renderer.debug.onShaderError=(gl,program,v,f)=>{throw Error([gl.getShaderInfoLog(v),gl.getShaderInfoLog(f),gl.getProgramInfoLog(program)].join(' '))};
  const map=new T.DataTexture(baked.data,baked.size,baked.size,T.RGBAFormat,T.UnsignedByteType);
  map.needsUpdate=true;map.magFilter=map.minFilter=T.LinearFilter;
  const signs=new T.CanvasTexture(gates);signs.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ const archiveSigns=new T.CanvasTexture(exteriorSigns);
  const target=new T.WebGLRenderTarget(700,460,{depthBuffer:true,stencilBuffer:false,magFilter:T.LinearFilter,minFilter:T.LinearFilter});
- const vars={vp:{value:new T.Vector2(1,1)},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},night:{value:0},time:{value:0},amber:{value:0},mirrored:{value:0},lightMap2:{value:map},mapSide:{value:baked.size},reflected:{value:null},signs:{value:signs}};
+ const vars={vp:{value:new T.Vector2(1,1)},inv:{value:new T.Matrix4()},eye:{value:new T.Vector3()},night:{value:0},time:{value:0},amber:{value:0},mirrored:{value:0},lightMap2:{value:map},mapSide:{value:baked.size},reflected:{value:null},signs:{value:signs},exteriorSignMap:{value:archiveSigns}};
  const world=new T.Scene(),sky=new T.Scene(),geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.BufferAttribute(model.positions,3));
  geometry.setAttribute('normal',new T.BufferAttribute(model.normals,3,true));

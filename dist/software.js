@@ -1,7 +1,8 @@
 // WebGL-free path: reuse every indexed triangle, a perspective depth buffer and baked lightmaps.
 import {Matrix4} from './three.module.min.js';
-export function makeCPU(canvas,model,baked,signs){
+export function makeCPU(canvas,model,baked,signs,exteriorSigns){
  const ctx=canvas.getContext('2d',{alpha:false}),sign=signs.getContext('2d').getImageData(0,0,2048,512).data;
+ const letters=exteriorSigns.getContext('2d').getImageData(0,0,1024,512).data;
  const {positions:P,uvs:T,normals:N,indices:I,colors:C}=model;
  const {size:S,data:A}=baked, total=P.length/3;
  const tr=new Float32Array(3*total), pmat=new Matrix4(), floor=Math.floor, min=Math.min,max=Math.max,abs=Math.abs;
@@ -43,10 +44,14 @@ export function makeCPU(canvas,model,baked,signs){
      const o=y*W+x,t=(1-b1-b2)*q0,u=b1*q1,v=b2*q2,q=t+u+v;
      if(q<depth[o])continue;
      const d=1/q,wx=(t*P[i]+u*P[k]+v*P[l])*d,wy=(t*P[i+1]+u*P[k+1]+v*P[l+1])*d,wz=(t*P[i+2]+u*P[k+2]+v*P[l+2])*d;
-     depth[o]=q;let r=br,g=bg,bl=bb,lit=m===5?1:0;
-     if(windowed||m===15||m===16){
+     let r=br,g=bg,bl=bb,lit=m===5?1:0;
+     if(windowed||m===15||m===16||m===21||m===22){
       let s=(T[a*2]*t+T[b*2]*u+T[c*2]*v)*d,yt=(T[2*a+1]*t+T[2*b+1]*u+T[2*c+1]*v)*d;
-      if(m===15||m===16){
+      if(m===21||m===22){
+       const point=4*(min(1023,max(0,floor(s*1024)))+1024*(min(255,max(0,floor((1-yt)*255)))+(m===21?0:256)));
+       if(letters[point+3]<80)continue;
+       r=letters[point];g=letters[point+1];bl=letters[point+2];
+      }else if(m===15||m===16){
        const pt=4*(min(2047,max(0,floor(s*2048/(m===15?18.2:18.9))))+2048*min(511,max(0,floor(255-(yt/(m===15?2.16:2.14))*255)+(m===15?0:256))));
        r=sign[pt];g=sign[pt+1];bl=sign[pt+2];
       }else{
@@ -61,6 +66,7 @@ export function makeCPU(canvas,model,baked,signs){
        }else if(m===12){r=193;g=155;bl=121}else if(m!==7&&m!==11){r=231;g=234;bl=229}
       }
      }
+     depth[o]=q;
      let light=0,shadow=0,tree=0;
      if(abs(wx)<812&&abs(wz)<812){
       let a=4*(floor((wx+880)*S/1760)+S*floor((wz+880)*S/1760));
